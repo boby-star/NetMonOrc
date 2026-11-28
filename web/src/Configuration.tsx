@@ -1,3 +1,4 @@
+import { HelpTip, SectionHeading } from "./Ui";
 import { useEffect, useState } from "react";
 import { BatchApply } from "./BatchApply";
 import {
@@ -166,7 +167,11 @@ export function Configuration({
   }
   return (
     <section aria-busy={busy}>
-      <h2>Конфігурація моніторингу</h2>
+      <SectionHeading title="Конфігурація моніторингу" help={<>
+        Один декларативний маніфест у YAML або JSON. Перевірку та компіляцію
+        виконує сервер. Controller виконує Monitor із каталогу у фіксованих
+        мережевих зонах; вибір Monitor у панелі змінює перегляд.
+       </>} />
       {!canWrite && (
         <p className="notice">
           Режим перегляду. Для зміни конфігурації потрібні права адміністратора.
@@ -177,11 +182,7 @@ export function Configuration({
           Незбережені зміни. Перемикання розділів зберігає вашу чернетку.
         </p>
       )}
-      <p>
-        Один декларативний маніфест у YAML або JSON. Перевірку та компіляцію
-        виконує сервер. Controller виконує Monitor із каталогу у фіксованих
-        мережевих зонах; вибір Monitor у панелі змінює перегляд.
-      </p>
+
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -321,13 +322,13 @@ export function Configuration({
           </button>
         </div>
       )}
-      <small>
+      <HelpTip label="Створення та оновлення ресурсів">
         Для нового ресурсу змініть metadata.name у маніфесті. Зміни профілю
         оновлюють ревізії залежних Monitor. Профіль з увімкненими залежностями
         та активний Monitor захищені від видалення. Збереження поточного
         використовує серверну версію; після конфлікту завантажте актуальний
         запис. Статус плану не є оцінкою доступності ресурсу.
-      </small>
+      </HelpTip>
       <BatchApply
         session={session}
         current={current}

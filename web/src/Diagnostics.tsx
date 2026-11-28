@@ -1,3 +1,4 @@
+import { SectionHeading, HelpTip, StatStrip } from "./Ui";
 import { useEffect, useRef, useState } from "react";
 import { ObservationDetail } from "./History";
 import { exportDiagnostic, startDiagnostic, cancelDiagnostic, type Session, diagnosticSessions, diagnosticSession, diagnosticTasks,
@@ -43,7 +44,7 @@ export function Diagnostics({ monitor, session }: { monitor: string; session: Se
     finally { setBusy(false); }
   }
   async function run() {
-    setBusy(true); setError("");
+    setBusy(true); setError(""); setExportNotice("");
     if (!request.current || request.current.profile !== profile)
       request.current = { profile, id: crypto.randomUUID() };
     try {
@@ -82,16 +83,16 @@ export function Diagnostics({ monitor, session }: { monitor: string; session: Se
     } catch (e) { setExportNotice(""); setError(e instanceof Error ? e.message : "Експорт не завершено."); }
     finally { exportAbort.current = null; setBusy(false); }
   }
+  useEffect(() => { void list(null); }, []);
   return <section aria-busy={busy}>
-    <h2>Діагностичні сесії</h2>
-    <p>Збережені результати для {monitor}. Стан діагностики не замінює оцінку доступності ресурсу.</p>
+    <SectionHeading title="Діагностичні сесії" help={<> Збережені результати для {monitor}. Стан діагностики не замінює оцінку доступності ресурсу. </>} />
     {canRun && <form onSubmit={e => { e.preventDefault(); void run(); }}>
       <label>Профіль для ручного запуску
         <input value={profile} required disabled={busy} onChange={e => { setProfile(e.target.value); request.current = null; }} />
       </label>
       <button disabled={busy || !profile}>Запустити / відновити запит</button>
-      <button type="button" disabled={busy} onClick={() => { request.current = null; setError(""); }}>Новий запит</button>
-      <small>Повтор зберігає ID запиту. Новий запуск також підпорядкований enabled, incident budget і cooldown.</small>
+      <button type="button" disabled={busy} onClick={() => { request.current = null; setError(""); setExportNotice("Новий запит підготовлено."); }}>Новий запит</button>
+      <HelpTip label="Повторний запуск">Повтор зберігає ID запиту. Новий запуск також підпорядкований enabled, incident budget і cooldown.</HelpTip>
     </form>}
     <form onSubmit={e => { e.preventDefault(); void list(null); }}>
       <label>Стан сесії
@@ -122,19 +123,18 @@ export function Diagnostics({ monitor, session }: { monitor: string; session: Se
       <h3>Сесія {selected.id}</h3>
       <label><input type="checkbox" checked={autoUpdate} onChange={e => setAutoUpdate(e.target.checked)} /> Автоматично оновлювати активну сесію</label>
       {canRun && selected.state === "running" && <button type="button" disabled={busy} onClick={() => void cancel()}>Скасувати сесію</button>}
-      <p>{selected.profileRef ?? "Історичний профіль не збережено"} · {selected.mode} · {selected.state}</p>
-      <p>Ревізія сесії: <code>{selected.configRevision || "не збережено"}</code>. Це історичний висновок, а не поточна оцінка ресурсу.</p>
-      <p>Початок: {selected.startedAt}<br/>Завершення: {selected.finishedAt ?? "ще не завершено"}<br/>Причина: {selected.stopReason ?? "ще не визначена"}</p>
-      <p>Сумісні гіпотези: {selected.remainingHypotheses === undefined ? "остаточний звіт відсутній" : selected.remainingHypotheses.join(", ") || "немає"}</p>
-      <p>Спостереження фізичних діагностичних задач: {selected.evidenceIds.length}. Резерв бюджету не гарантує отримання результату.</p>
+      <div className="compact-meta"><strong>{selected.profileRef ?? "Профіль не збережено"}</strong><code>{selected.mode}</code><span className={"badge " + (selected.state === "completed" ? "healthy" : selected.state === "running" ? "degraded" : "unknown")}>{selected.state}</span></div>
+      <div className="compact-meta"><span>Ревізія: <code>{selected.configRevision?.slice(0,12) || "—"}…</code></span><HelpTip label="Ревізія сесії">{selected.configRevision || "Не збережено"}. Це історичний висновок, а не поточна оцінка ресурсу.</HelpTip></div>
+      <div className="compact-meta"><span>Початок: {new Date(selected.startedAt).toLocaleString("uk-UA")}</span><span>Завершення: {selected.finishedAt ? new Date(selected.finishedAt).toLocaleString("uk-UA") : "—"}</span><span>Причина: <code>{selected.stopReason ?? "—"}</code></span></div>
+      <div className="hypothesis-chips" aria-label="Сумісні гіпотези"><span>Гіпотези:</span>{selected.remainingHypotheses === undefined ? <span>Звіт відсутній</span> : selected.remainingHypotheses.length ? selected.remainingHypotheses.map(h => <code key={h}>{h}</code>) : <span>Немає сумісних</span>}</div>
+
       <button type="button" disabled={busy} onClick={() => void open(selected.id)}>Оновити деталі</button>
       <button type="button" onClick={download}>Завантажити сесію JSON</button>
       {canReadEvidence && <button type="button" disabled={busy || !["completed", "inconclusive", "cancelled"].includes(selected.state)} onClick={() => void downloadEvidence()}>Завантажити пакет доказів</button>}
       {exportNotice && <p role="status">{exportNotice}</p>}
       {selected.explanation ? <div aria-label="Пояснення діагнозу">
-        <h4>Початкові докази моніторингу</h4>
+        <div className="subsection-heading"><h4>Початкові докази моніторингу</h4><HelpTip label="Початкові докази">Збережено вхідні спостереження сесії. Вони могли втратити придатність під час діагностики; це не перелік остаточних підтверджень і не додаткові витрати бюджету.</HelpTip></div>
         {selected.explanation.baselineEvidence === undefined ? <p>Початкові докази не збережені в історичному звіті; їхній склад невідомий.</p> : <>
-          <p>Збережено вхідні спостереження сесії. Вони могли втратити придатність під час діагностики; це не перелік остаточних підтверджень і не додаткові витрати бюджету.</p>
           {selected.explanation.baselineEvidence.length === 0 ? <p>Початкових придатних доказів моніторингу не було.</p> : <div className="table-scroll"><table>
             <caption>Походження початкових доказів</caption>
             <thead><tr><th>Дія / перевірка</th><th>Agent / зона / домен</th><th>Результат</th><th>Час / TTL до</th><th>Observation</th></tr></thead>
@@ -145,14 +145,23 @@ export function Diagnostics({ monitor, session }: { monitor: string; session: Se
             </tr>)}</tbody>
           </table></div>}
         </>}
-        <h4>Журнал вибору діагностичних дій</h4>
-        {selected.explanation.evidencePolicy && <p>Політика доказів сесії: TTL додаткових probes {selected.explanation.evidencePolicy.maxAgeMs} мс; maxSkew {selected.explanation.evidencePolicy.maxSkewMs} мс. Прострочені та неузгоджені докази не визначають поточний діагноз; витрачений бюджет зберігається.</p>}
-        <p>Витрачено {selected.explanation.costUnits} costUnits; час діагностики: {selected.explanation.durationMs === undefined ? "не збережено" : `${selected.explanation.durationMs} мс`}. costUnits не є мережевими байтами.</p>
-        <p>Gain — кількість розрізнюваних пар гіпотез; score — gain / costUnits. Для Fixed/Static порядок визначається профілем. Технічна помилка не доводить відмову сервісу.</p>
+        <div className="subsection-heading"><h4>Журнал вибору діагностичних дій</h4>
+        {selected.explanation.evidencePolicy && <HelpTip label="Часова політика доказів">TTL: {selected.explanation.evidencePolicy.maxAgeMs} мс; maxSkew: {selected.explanation.evidencePolicy.maxSkewMs} мс. Прострочені докази не підтримують висновок; витрачений бюджет зберігається.</HelpTip>}</div>
+        <StatStrip items={[
+          {label:"Фізичні запуски",value:selected.budgetUsed.additionalChecks,help:"Зарезервовані фізичні спроби, не число логічних кроків чи отриманих доказів."},
+          {label:"Докази задач",value:selected.evidenceIds.length},
+          {label:"Вартість",value:selected.explanation.costUnits,help:"Відносні costUnits профілю, не виміряні мережеві байти."},
+          {label:"Час",value:selected.explanation.durationMs === undefined ? "—" : `${selected.explanation.durationMs} мс`,help:"Час діагностики не включає очікування регулярного trigger."},
+        ]} />
+        <ol className="decision-flow" aria-label="Кроки адаптивної діагностики">{selected.explanation.decisions.map((d,i) => <li key={i}>
+          <button type="button" className={"result-"+(d.executionStatus === "completed" ? d.probeOutcome : "unknown")} aria-label={`Перейти до кроку ${i+1}`}
+            onClick={() => {const row=document.getElementById(`decision-${selected.id}-${i}`);row?.scrollIntoView({block:"center",behavior:"smooth"});row?.focus({preventScroll:true});}}>
+            <span>#{i+1} · {d.agentId}</span><strong>{d.actionId}</strong><span>G {d.gain} · score {d.score} · {d.probeOutcome}</span>
+          </button></li>)}</ol>
         <div className="table-scroll"><table>
           <caption>Послідовність фактичних рішень Controller</caption>
-          <thead><tr><th>Крок / фаза</th><th>Дія / Agent / спроба</th><th>Гіпотези до кроку</th><th>Gain / score</th><th>Виконання / результат</th><th>Час доказу / TTL</th></tr></thead>
-          <tbody>{selected.explanation.decisions.map((d, i) => <tr key={i}>
+          <thead><tr><th>Крок / фаза</th><th>Дія / Agent / спроба</th><th>Гіпотези до кроку</th><th>Gain / score <HelpTip label="Gain і score">Gain — кількість розрізнюваних пар гіпотез; score — gain / costUnits. Для Fixed/Static порядок визначається профілем. Технічна помилка не доводить відмову сервісу.</HelpTip></th><th>Виконання / результат</th><th>Час доказу / TTL</th></tr></thead>
+          <tbody>{selected.explanation.decisions.map((d, i) => <tr key={i} id={`decision-${selected.id}-${i}`} tabIndex={-1}>
             <td>{i + 1} / {d.phase || "не збережено"}</td>
             <td>{d.actionId}{d.stepId && <><br/>Крок: {d.stepId}</>}<br/>{d.agentId}<br/>Домен: {d.failureDomain || "невідомий"}<br/>{d.attemptNo ?? "не збережено"}</td>
             <td>{d.hypothesesBefore ? d.hypothesesBefore.join(", ") || "немає" : "не збережено"}</td>

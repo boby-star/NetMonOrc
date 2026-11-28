@@ -1,0 +1,30 @@
+{
+  "baseCommit": "2d850a6aa009e7b88a2124b97a8ae54207e309d9",
+  "image": "sha256:5d1fa7dab94e7e4f5116c548b518cbc12fd8f7e0cd179bce1d32ee4fa121be28",
+  "project": "nmo-ui-compact-v2-20261128",
+  "https": "https://localhost:18449",
+  "sourceSHA256": {
+    "scripts/admin_ui_browser.mjs": "461da3ec6961af7ddcfb1c33b9cf8e8ad0dc2ba4cc28cd0cdfcbe5bec0edb08a",
+    "scripts/lab_admin_ui.py": "9d60b95dcbbc681a17fd50b5d2b24420bcd7806a6c8da3b32b30e769211364ff",
+    "web/src/Agents.tsx": "7deff930ed19557d8ff85940e598e234107159c97bfd3c8d7c7e948af48727d5",
+    "web/src/Alerts.tsx": "73687458a3b29f12a50ac07df945a9c756abd6fe59688a73e0e779b5e80c4be8",
+    "web/src/BatchApply.tsx": "2fa0d71b1cc6e21132c1e211011f16a382f9302e3bc9501ce6e646badbd84f91",
+    "web/src/Configuration.tsx": "f3eb4cfe1d82b3f34598992acf1bed834a01c87d8a6906ad91532f9811ac7816",
+    "web/src/Dependencies.tsx": "89f89cdd53f3b817e4a30fa8b9baf02a77e7c71ae92ea80b7759bc6a141c45bc",
+    "web/src/DependencyGraph.tsx": "fa946547ab0cc1472c54734984db88611f50a3e04c944864dea3b569add4f548",
+    "web/src/Diagnostics.tsx": "4bb9ddfe912aeec97a7819fdf1f8031bae680dfea8e8af00ed66ad47824b8c4a",
+    "web/src/EvidenceLinks.tsx": "5b42f6e6808bbcb9de4c46ca0497a54bcbd17e670d91c548aee8d291eb5046ee",
+    "web/src/Fallbacks.tsx": "d07a3f11667747beda934b2e69b02ad102ba86e106b9b3123d835ba64741f8ee",
+    "web/src/History.tsx": "2bc80d3254ac8e11f50a69ffb4cc33c1efd6bad7146859a6ee993ef9389800b7",
+    "web/src/Overview.tsx": "1bdc4fab8b5f6b6bbf45606b09d051c91bf3928b729c1294708798d7b73ed950",
+    "web/src/ResourceGroups.tsx": "1d70dd0c4a2585cf59a6fbe92254ec891243e189761f43a6b1eede0c4c0e66ee",
+    "web/src/Responses.tsx": "3452d1453670e82b0b957ab18e33d06a33fa255bba7ec98d8d7aa5a67e99112a",
+    "web/src/Tokens.tsx": "6cfaa0d21755008617fc2622f95d6a0862d9172cd2c98f692d6a0757432700b1",
+    "web/src/Ui.tsx": "5709bd9917b279be54e96123e5265640d467566c931a68485534e7658554b04f",
+    "web/src/Users.tsx": "ac4cc3fdf13137a675fa57dca074f49fac89b2bf54deb95354851ea930969014",
+    "web/src/main.tsx": "1999b0450b256fc5dc761837e57a82a7f08a7dad93c983e6cb99fd8c14bdd238",
+    "web/src/style.css": "448bad90aad8bb06d070452ce7f797c6360abf19a3df4e556f15d6ef5ae0448c"
+  },
+  "productionBuild": "Full Docker build, then rebuilt final frontend assets copied onto the same backend image; no Go changes.",
+  "responseRecords": "Three synthetic UI fixtures, no firewall actions."
+}

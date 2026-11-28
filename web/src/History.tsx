@@ -1,3 +1,4 @@
+import { SectionHeading, HelpTip } from "./Ui";
 import { useEffect, useState } from "react";
 import { loadHistory, loadObservation, type ObservationRecord, type ObservationPage } from "./api";
 
@@ -35,11 +36,8 @@ export function History({ monitor }: { monitor: string }) {
   }, [monitor, filter, cursor, refresh]);
   return (
     <section aria-busy={busy}>
-      <h2>Історія перевірок</h2>
-      <p>
-        Збережені спостереження, включно з попередніми ревізіями. Поточний стан
-        визначає Controller.
-      </p>
+      <SectionHeading title="Історія перевірок" help={<> Збережені спостереження, включно з попередніми ревізіями. Поточний стан
+        визначає Controller. </>} />
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -151,10 +149,10 @@ export function History({ monitor }: { monitor: string }) {
         </>
       )}
       {selected && <ObservationDetail key={selected} id={selected} close={() => setSelected(null)} />}
-      <small>
+      <HelpTip label="Семантика історії">
         Execution failure і негативний probe показані окремо. Історія не
         доводить актуальність даних для поточної оцінки.
-      </small>
+      </HelpTip>
     </section>
   );
 }
@@ -178,7 +176,7 @@ export function ObservationDetail({ id, close }: { id: string; close: () => void
     {error && <p role="alert" className="error">{error}</p>}
     {!record && !error && <p role="status">Завантаження…</p>}
     {record && <>
-      <p>Це збережений результат перевірки. Його ревізія та час можуть відрізнятися від поточної оцінки ресурсу.</p>
+      <HelpTip label="Історичний доказ">Це збережений результат перевірки. Його ревізія та час можуть відрізнятися від поточної оцінки ресурсу.</HelpTip>
       <dl>
         <dt>ID спостереження</dt><dd><code>{record.observationId}</code></dd>
         <dt>Monitor / перевірка</dt><dd>{record.monitorId} / {record.checkId}</dd>

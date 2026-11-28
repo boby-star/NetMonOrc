@@ -197,6 +197,7 @@ try {
     await evaluate(
       `document.querySelectorAll('.token-secret').forEach(e=>e.textContent='[hidden]')`,
     );
+    await writeFile(config.failureScreenshot+".help.json",JSON.stringify(await evaluate(`[...document.querySelectorAll('button.help-button')].filter(e=>e.getClientRects().length).map(e=>({label:e.getAttribute('aria-label'),expanded:e.getAttribute('aria-expanded'),closedDetails:!!e.closest('details:not([open])'),focused:e===document.activeElement}))`),null,2));
     const shot = await call("Page.captureScreenshot", {
       format: "png",
       captureBeyondViewport: false,
@@ -283,6 +284,7 @@ try {
   }
   const cases = {};
   const inventories = {};
+  const tooltipChecks = [];
   await call("Page.enable");
   await call("Runtime.enable");
   await call("Network.enable");
@@ -333,14 +335,61 @@ try {
   const ids = await evaluate(
     `[...document.querySelectorAll('#app-navigation nav a')].map(a=>a.getAttribute('href').slice(1))`,
   );
-  assert.equal(ids.length, 13);
+  assert.equal(ids.length, 14);
+  assert.ok(ids.includes("responses"));
   for (const id of ids) {
     await nav(id);
     await ready(id);
     inventories[id] = await evaluate(
       `[...${pane(id)}.querySelectorAll('button')].filter(e=>e.getClientRects().length).map(e=>({label:e.textContent.trim(),disabled:e.disabled}))`,
     );
+    const helpNames=await evaluate(`[...${pane(id)}.querySelectorAll('button.help-button')].filter(e=>e.getClientRects().length&&!e.closest('details:not([open])')).map(e=>e.getAttribute('aria-label'))`);
+    for(const name of [...new Set(helpNames)]){
+      stage="help-open:"+id+":"+name;
+      const selector=`[...${pane(id)}.querySelectorAll('.help-button')].find(e=>e.getAttribute('aria-label')===${JSON.stringify(name)})`;
+      assert.equal(await evaluate(`(${selector}).type`),"button");
+      await point(selector);
+      await wait(`!!document.querySelector('[role="tooltip"]')?.textContent.trim()`);
+      assert.equal(await evaluate(`(()=>{const r=document.querySelector('[role="tooltip"]').getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight;})()`),true);
+      stage="help-dismiss:"+id+":"+name;
+      await call("Input.dispatchKeyEvent",{type:"keyDown",key:"Escape",code:"Escape"});
+      await call("Input.dispatchKeyEvent",{type:"keyUp",key:"Escape",code:"Escape"});
+      await wait(`!document.querySelector('[role="tooltip"]')`);
+      tooltipChecks.push({page:id,label:name,clickAndEscape:true,withinViewport:true});
+    }
   }
+  stage="context-help-and-response-history";
+  await nav("overview");
+  await evaluate(`document.querySelector('h1').focus()`);
+  for(const type of ["keyDown","keyUp"]) await call("Input.dispatchKeyEvent",{type,key:"Tab",code:"Tab",windowsVirtualKeyCode:9});
+  await wait(`document.activeElement?.classList.contains('help-button')&&!!document.querySelector('[role="tooltip"]')`);
+  for(const type of ["keyDown","keyUp"]) await call("Input.dispatchKeyEvent",{type,key:"Escape",code:"Escape"});
+  await wait(`!document.querySelector('[role="tooltip"]')`);
+  await evaluate(`document.activeElement.blur()`);
+  await call("Input.dispatchMouseEvent",{type:"mouseMoved",x:10,y:10});
+  const anchor=await evaluate(`(()=>{const r=document.querySelector('.page-heading .help-button').getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2};})()`);
+  await call("Input.dispatchMouseEvent",{type:"mouseMoved",...anchor});
+  await wait(`!!document.querySelector('[role="tooltip"]')`);
+  const popup=await evaluate(`(()=>{const r=document.querySelector('[role="tooltip"]').getBoundingClientRect();return {x:r.x+12,y:r.y+12};})()`);
+  await call("Input.dispatchMouseEvent",{type:"mouseMoved",...popup});await pause(200);
+  assert.equal(await evaluate(`!!document.querySelector('[role="tooltip"]')`),true);
+  await call("Page.captureScreenshot",{format:"png",captureBeyondViewport:false}).then(r=>writeFile(config.screenshot.replace('.png','-help.png'),Buffer.from(r.data,'base64')));
+  for(const type of ["keyDown","keyUp"]) await call("Input.dispatchKeyEvent",{type,key:"Escape",code:"Escape"});
+  await point(`document.querySelector('.page-heading .help-button')`);
+  await wait(`!!document.querySelector('[role="tooltip"]')`);
+  await evaluate(`location.hash='#agents'`);
+  await wait(`document.querySelector('#app-navigation a[aria-current="page"]')?.hash==='#agents'&&!document.querySelector('[role="tooltip"]')`);
+  cases.contextHelp={checked:tooltipChecks.length,keyboardTab:true,hover:true,hoverablePopup:true,closeOnHashNavigation:true};
+  await nav("responses");await ready("responses");await button(pane("responses"),"Оновити реакції");await ready("responses");
+  await wait(`${pane("responses")}.querySelectorAll('tbody tr').length===3`);
+  const before=await evaluate(`parseInt(${pane("responses")}.querySelector('tbody tr td:nth-child(5)').textContent,10)`);
+  await pause(1600);
+  assert.ok(await evaluate(`parseInt(${pane("responses")}.querySelector('tbody tr td:nth-child(5)').textContent,10)`)<before);
+  await point(`${pane("responses")}.querySelector('tbody details summary')`);
+  await wait(`${pane("responses")}.querySelector('tbody details[open] pre')?.textContent.includes('ui_fixture_not_executed')`);
+  await point(`${pane("responses")}.querySelector('tbody details summary')`);
+  await call("Page.captureScreenshot",{format:"png",captureBeyondViewport:false}).then(r=>writeFile(config.screenshot.replace('.png','-responses.png'),Buffer.from(r.data,'base64')));
+  cases.responseHistory={refresh:true,details:true,countdown:true,fixtureOnly:true};
   await nav("monitor");
   await wait(
     `${pane("monitor")}.querySelector('.badge')?.textContent==='Працює'`,
@@ -354,6 +403,10 @@ try {
   await nav("agents");
   await button(pane("agents"), "Оновити агентів");
   await wait(`${pane("agents")}.querySelectorAll('tbody tr').length===2`);
+  await field(`${pane("agents")}.querySelector('input')`,"office");await button(pane("agents"),"Оновити агентів");await ready("agents");
+  assert.equal(await evaluate(`${pane("agents")}.querySelectorAll('tbody tr').length`),1);
+  await field(`${pane("agents")}.querySelector('input')`,"");await button(pane("agents"),"Оновити агентів");await ready("agents");
+  cases.agentFilters=true;
   await nav("history");
   await ready("history");
   await button(pane("history"), "Оновити історію");
@@ -553,6 +606,11 @@ try {
   await ready("diagnostics");
   await button(pane("diagnostics"), "Оновити деталі");
   await ready("diagnostics");
+  const steps=await evaluate(`${pane("diagnostics")}.querySelectorAll('.decision-flow button').length`);assert.ok(steps>0);
+  for(let i=0;i<steps;i++){await point(`${pane("diagnostics")}.querySelectorAll('.decision-flow button')[${i}]`);assert.equal(await evaluate(`document.activeElement?.id?.startsWith('decision-')`),true);}
+  await evaluate(`${pane("diagnostics")}.querySelector('.decision-flow').scrollIntoView({block:'center'})`);
+  await call("Page.captureScreenshot",{format:"png",captureBeyondViewport:false}).then(r=>writeFile(config.screenshot.replace('.png','-diagnostics.png'),Buffer.from(r.data,'base64')));
+  cases.diagnosticTimeline={steps,focusAndJump:true};
   await button(pane("diagnostics"), "Завантажити сесію JSON");
   await button(pane("diagnostics"), "Завантажити пакет доказів");
   await ready("diagnostics");
@@ -663,6 +721,11 @@ try {
   await wait(
     `getComputedStyle(document.querySelector('.sidebar')).display==='none'`,
   );
+  await point(`document.querySelector('.page-heading .help-button')`);await wait(`!!document.querySelector('[role="tooltip"]')`);
+  assert.equal(await evaluate(`(()=>{const r=document.querySelector('[role="tooltip"]').getBoundingClientRect();return r.left>=0&&r.right<=innerWidth;})()`),true);
+  await call("Page.captureScreenshot",{format:"png",captureBeyondViewport:false}).then(r=>writeFile(config.mobileScreenshot.replace('.png','-help.png'),Buffer.from(r.data,'base64')));
+  await point(`document.querySelector('.page-heading .help-button')`);await wait(`!document.querySelector('[role="tooltip"]')`);cases.mobileHelp=true;
+
   await point(
     `document.querySelector('button[aria-controls="app-navigation"]')`,
   );
@@ -760,6 +823,7 @@ try {
         status: "passed",
         cases,
         clickedControls: clicks,
+        tooltipChecks,
         initialButtonInventory: inventories,
         dialogs: dialogs.length,
         downloads,

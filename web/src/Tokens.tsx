@@ -1,3 +1,4 @@
+import { SectionHeading } from "./Ui";
 import { useEffect, useState } from "react";
 import {
   tokens,
@@ -83,11 +84,8 @@ export function Tokens({ session }: { session: Session }) {
   }
   return (
     <section aria-busy={busy || loading}>
-      <h2>Особисті API-токени</h2>
-      <p>
-        Для CLI. Секрет доступний лише після створення; збережіть його у
-        захищеному місці. Не додавайте токен у Git або командний рядок.
-      </p>
+      <SectionHeading title="Особисті API-токени" help={<> Для CLI. Секрет доступний лише після створення; збережіть його у
+        захищеному місці. Не додавайте токен у Git або командний рядок. </>} />
       <form
         onSubmit={(e) => {
           e.preventDefault();

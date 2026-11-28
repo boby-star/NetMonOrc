@@ -1,3 +1,4 @@
+import { SectionHeading } from "./Ui";
 import { useEffect, useState } from "react";
 import {
   users,
@@ -121,11 +122,8 @@ export function Users({
   }
   return (
     <section aria-busy={busy || loading}>
-      <h2>Користувачі</h2>
-      <p>
-        Доступ адміністратора. Останнього активного адміністратора система
-        захищає від блокування та зниження ролі.
-      </p>
+      <SectionHeading title="Користувачі" help={<> Доступ адміністратора. Останнього активного адміністратора система
+        захищає від блокування та зниження ролі. </>} />
       <details>
         <summary>Створити користувача</summary>
         <form

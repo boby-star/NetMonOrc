@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { SectionHeading, HelpTip, StatStrip } from "./Ui";
+import { useEffect, useState } from "react";
 import { agents, type AgentPage } from "./api";
 const labels = {
   online: "Підключений",
@@ -26,13 +27,11 @@ export function Agents() {
       setBusy(false);
     }
   }
+  useEffect(() => { void update(null); }, []);
   return (
     <section aria-busy={busy}>
-      <h2>Агенти</h2>
-      <p>
-        Знімок фіксованого roster та чинних mTLS-сесій. Стан агента й
-        доступність контрольованого сервісу оцінюються окремо. Домен відмови задає Controller; невідомий домен не підтверджує незалежність.
-      </p>
+      <SectionHeading title="Агенти" help={<> Знімок фіксованого roster та чинних mTLS-сесій. Стан агента й
+        доступність контрольованого сервісу оцінюються окремо. Домен відмови задає Controller; невідомий домен не підтверджує незалежність. </>} />
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -71,7 +70,7 @@ export function Agents() {
         </label>
         <button disabled={busy}>Оновити агентів</button>
       </form>
-      {at && page && <p>Стан на час оновлення: {at}</p>}
+      {at && page && <div className="compact-meta"><span>Оновлено: {at}</span><span>Вибірка поточної сторінки</span></div>}
       {busy && <p role="status">Оновлення…</p>}
       {error && (
         <p role="alert" className="error">
@@ -80,6 +79,12 @@ export function Agents() {
       )}
       {page && (
         <>
+          <StatStrip items={[
+            {label:"У вибірці",value:page.items.length,help:"Лише завантажена сторінка з урахуванням фільтрів, не весь roster."},
+            {label:"Підключені",value:page.items.filter(a => a.onlineState === "online").length},
+            {label:"Зони",value:new Set(page.items.map(a => a.networkZone)).size},
+            {label:"Призначення",value:page.items.filter(a => a.regularMonitoringAssigned === true).length},
+          ]} />
           <div className="table-scroll">
             <table>
               <caption>Актуальні дані сесій на час знімка</caption>
@@ -103,15 +108,12 @@ export function Agents() {
                       <small>
                         {a.agentId} · {a.networkZone}
                       </small>
-                      <small>
-                        {a.capabilities?.join(", ") ||
-                          "Capabilities відсутні у поточній сесії"}
-                      </small>
+                      <small>{a.capabilities?.length ?? "—"} можливостей <HelpTip label={`Можливості ${a.agentId}`}>{a.capabilities?.join(", ") || "Capabilities відсутні у поточній сесії. Оголошення можливості не доводить справності runner."}</HelpTip></small>
                     </td>
                     <td>{a.failureDomain || "Невідомий"}</td>
                     <td>{a.components?.length ? a.components.map(c => <p key={c.revision}><strong>{c.componentRef}</strong><br/>{c.monitorId}: {{ready: "Готовий", unavailable: "Недоступний", disabled: "Вимкнений", unknown: "Невідомо"}[c.state]}<br/><small>{c.reason} · {c.checkedAt ? new Date(c.checkedAt).toLocaleString("uk-UA") : "Немає звіту"}</small></p>) : "Локальний prepared runner"}</td>
                     <td>
-                      {labels[a.onlineState]}
+                      <span className={"badge " + (a.onlineState === "online" ? "healthy" : a.onlineState === "degraded" ? "degraded" : "unknown")}>{labels[a.onlineState]}</span>
                       <br />
                       <small>
                         {a.lastHeartbeat
@@ -125,7 +127,7 @@ export function Agents() {
                     </td>
                     <td>
                       <small>
-                        {a.appliedRevision || "Немає підтвердженого плану"}
+                        {a.appliedRevision ? <><code>{a.appliedRevision.slice(0, 12)}…</code> <HelpTip label={`Ревізія ${a.agentId}`}>{a.appliedRevision}</HelpTip></> : "Немає підтвердженого плану"}
                       </small>
                       <small>
                         Сертифікат до:{" "}
@@ -149,11 +151,11 @@ export function Agents() {
           </button>
         </>
       )}
-      <small>
+      <HelpTip label="Оновлення та можливості агентів">
         Оновлення виконується за запитом. Відсутні дані показані як невідомі.
         Capabilities є оголошенням агента, а не підтвердженням справності
         runner.
-      </small>
+      </HelpTip>
     </section>
   );
 }

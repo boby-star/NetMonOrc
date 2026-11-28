@@ -70,6 +70,13 @@ def verify(lab, output):
             lab.inject('http');lab.wait(lambda:lab.diagnostic() if (lab.diagnostic() or {}).get('finishedAt') else None,'completed real diagnostic',seconds=80)
         finally:lab.healthy()
     lab.wait(lambda:lab.assessment().get('state')=='healthy','healthy after fixtures')
+    # UI rendering fixtures only: no firewall operation is executed.
+    lab.sql("DELETE FROM nmo_responses WHERE reason='ui_fixture_not_executed' AND monitor='research-web'")
+    for i, state in enumerate(['applied', 'failed', 'unacknowledged']):
+        event_id='ui-response-'+secrets.token_hex(8)
+        assessment=json.dumps(lab.assessment(),separators=(',',':')).replace("'","''")
+        rule=json.dumps({'id':'ui-fixture-'+str(i),'port':18088,'sourceCIDR':'198.18.0.2/32','when':'false'},separators=(',',':'))
+        lab.sql("INSERT INTO nmo_responses(id,monitor,revision,rule_id,agent,generation,status,reason,created_at,accept_until,block_until,assessment,rule) VALUES ('"+event_id+"','research-web','ui-fixture','ui-fixture-"+str(i)+"','branch',0,'"+state+"','ui_fixture_not_executed',now()-interval '"+str(i)+" seconds',now()+interval '10 seconds',now()+interval '300 seconds','"+assessment+"','"+rule+"')")
     downloads=output/'downloads';downloads.mkdir(exist_ok=True)
     config.update({'origin':origin,'caFile':str(lab.work/'pki/ca.crt'),'output':str(output/'browser.json'),'screenshot':str(output/'desktop.png'),'mobileScreenshot':str(output/'mobile.png'),'failureScreenshot':str(output/'failure.png'),'downloadDir':str(downloads)})
     subprocess.run(['node',str(ROOT/'scripts/admin_ui_browser.mjs')],input=json.dumps(config).encode(),check=True,timeout=480)

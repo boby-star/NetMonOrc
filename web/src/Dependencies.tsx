@@ -1,3 +1,4 @@
+import { HelpTip } from "./Ui";
 import { useEffect, useRef, useState } from "react";
 import { dependencyPage, referenceKey, type DependencyLink } from "./dependency-view";
 import { monitorDependencyContext } from "./api";
@@ -34,8 +35,8 @@ export function Dependencies({monitor}:{monitor?:string}) {
   const detail = visible.find(link => link.name === selected);
   function selectNode(key: string) { setNode(key); setSelected(""); }
   return <section aria-labelledby="dependencies-heading" aria-busy={busy}>
-    <h2 id="dependencies-heading">Залежності ресурсів</h2>
-    <p>Стрілка <strong>from → to</strong> означає «from залежить від to». Колір позначає тип вузла, а не здоров’я сервісу. Зв’язок не доводить причину несправності.</p>
+    <div className="section-heading"><h2 id="dependencies-heading">Залежності ресурсів</h2><HelpTip label="Напрям залежностей">Стрілка <strong>from → to</strong> означає «from залежить від to». Колір позначає тип вузла, а не здоров’я сервісу. Зв’язок не доводить причину несправності.</HelpTip></div>
+
     <div className="row">
       <button type="button" disabled={busy} onClick={() => void load()}>Оновити граф</button>
       {monitor&&<button type="button" disabled={busy} onClick={()=>void load(null,true)}>Контекст Monitor {monitor}</button>}
@@ -52,14 +53,14 @@ export function Dependencies({monitor}:{monitor?:string}) {
         <button type="button" onClick={() => { setQuery(""); setNode(""); setSelected(""); }}>Скинути фільтри</button>
       </div>
       {visible.length > 0 ? <>
-        <small>Суцільна лінія — requires, пунктир — інший relation. Виберіть вузол або зв’язок мишею чи клавішами Tab та Enter.</small>
+        <HelpTip label="Умовні позначення графа">Суцільна лінія — requires, пунктир — інший relation. Виберіть вузол або зв’язок мишею чи клавішами Tab та Enter.</HelpTip>
         <DependencyGraph links={visible} selectedNode={node} selectedLink={selected} onNode={selectNode} onLink={setSelected} />
         <div className="table-scroll"><table><caption>Зв’язки поточної сторінки</caption><thead><tr><th>Назва</th><th>From → To</th><th>Relation / strength</th></tr></thead>
           <tbody>{visible.map(link => <tr key={link.name}><td><button type="button" aria-pressed={selected === link.name} onClick={() => setSelected(link.name)}>{link.derived?"Неявна залежність":link.name}</button></td><td><code>{referenceKey(link.from)}</code> → <code>{referenceKey(link.to)}</code></td><td>{link.relation} / {link.strength}{link.derived&&<><br/>З Monitor.spec.dependencies</>}</td></tr>)}</tbody>
         </table></div>
       </> : <p>{links.length ? "За цими фільтрами зв’язків немає." : "У каталозі немає зв’язків на цій сторінці."}</p>}
       {detail && <div className="dependency-detail" role="region" aria-label="Деталі зв’язку"><h3>{detail.derived?"Залежність із Monitor.spec.dependencies":detail.name}</h3><p><code>{referenceKey(detail.from)}</code> → <code>{referenceKey(detail.to)}</code></p><p>Relation: {detail.relation}; strength: {detail.strength}.</p><p>{detail.description || "Опис не задано."}</p>{detail.declaredBy&&<p>Оголошено: {detail.declaredBy}. {detail.derived?"Редагуйте dependencies відповідного Monitor.":"Окремий ресурс Dependency."}</p>}</div>}
-      <small>Явні зв’язки редагуються через Dependency; похідні — через dependencies у Monitor. Фільтри й вибір вузла стосуються лише завантаженої сторінки.</small>
+      <HelpTip label="Редагування залежностей">Явні зв’язки редагуються через Dependency; похідні — через dependencies у Monitor. Фільтри й вибір вузла стосуються лише завантаженої сторінки.</HelpTip>
     </>}
   </section>;
 }

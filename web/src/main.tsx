@@ -1,3 +1,4 @@
+import { HelpTip, Meter } from "./Ui";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -31,8 +32,6 @@ const labels = {
   down: "Відмова",
   unknown: "Недостатньо доказів",
 };
-const percent = (x: number | null) =>
-  typeof x === "number" ? `${(x * 100).toFixed(0)}%` : "—";
 const pages = [
   {
     id: "overview",
@@ -580,10 +579,7 @@ function App() {
                 <br />
                 <span>Зрозуміла картина.</span>
               </h1>
-              <p>
-                Перевірки з різних зон, діагностика та докази — в одному
-                робочому просторі.
-              </p>
+              <HelpTip label="Можливості NetMonOrc">Перевірки з різних зон, діагностика та докази в одному робочому просторі. Захищене з’єднання й декларативна конфігурація.</HelpTip>
               <div className="auth-diagram" aria-hidden="true">
                 <span>Agent / office</span>
                 <i />
@@ -591,7 +587,6 @@ function App() {
                 <i />
                 <span>Agent / server</span>
               </div>
-              <small>Захищене з’єднання · Декларативна конфігурація</small>
             </div>
             <section className="login-card">
               <span className="brand-mark">
@@ -692,10 +687,9 @@ function App() {
             <div className="page-heading">
               <div>
                 <span className="eyebrow">РОБОЧИЙ ПРОСТІР</span>
-                <h1 ref={heading} tabIndex={-1}>
+                <div className="title-row"><h1 ref={heading} tabIndex={-1}>
                   {active?.label}
-                </h1>
-                <p>{active?.hint}</p>
+                </h1><HelpTip label={active?.label ?? "Розділ"}>{active?.hint}</HelpTip></div>
               </div>
               <div className="refresh-note">
                 <span className="live-dot" />
@@ -833,8 +827,8 @@ function App() {
                             <tr>
                               <th>Зона</th>
                               <th>Стан</th>
-                              <th>H</th>
-                              <th>Q</th>
+                              <th>H <HelpTip label="Показник H">Успішність серед придатних результатів. Відсутнє значення не прирівнюється до нуля.</HelpTip></th>
+                              <th>Q <HelpTip label="Показник Q">Зважена повнота придатних спостережень. Обчислюється Controller.</HelpTip></th>
                               <th>Покриття</th>
                               <th>Причина та докази</th>
                             </tr>
@@ -850,8 +844,8 @@ function App() {
                                     {labels[z.state]}
                                   </span>
                                 </td>
-                                <td>{percent(z.h)}</td>
-                                <td>{percent(z.q)}</td>
+                                <td><Meter label={`H: ${z.zone}`} value={z.h} /></td>
+                                <td><Meter label={`Q: ${z.zone}`} value={z.q} /></td>
                                 <td>
                                   {z.coverage === "complete"
                                     ? "Повне"
@@ -879,10 +873,7 @@ function App() {
                           </tbody>
                         </table>
                       </div>
-                      <small>
-                        H і Q обчислює Controller. Втрата покриття сама по собі
-                        не означає відмову сервісу.
-                      </small>
+                      <HelpTip label="Оцінювання зон">H і Q обчислює Controller. Втрата покриття сама по собі не означає відмову сервісу.</HelpTip>
                     </section>
                   </>
                 )}
@@ -1027,7 +1018,7 @@ function App() {
             )}
             <footer className="workspace-footer">
               <span>NetMonOrc · комплексний моніторинг</span>
-              <span>Оцінки та докази обчислює Controller</span>
+              <HelpTip label="Джерело даних">Оцінки та докази обчислює Controller. Браузер відображає отриманий знімок і не визначає діагноз самостійно.</HelpTip>
             </footer>
           </>
         )}

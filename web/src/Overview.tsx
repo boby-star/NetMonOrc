@@ -1,3 +1,4 @@
+import { HelpTip, SectionHeading } from "./Ui";
 import { useEffect, useState } from "react";
 import { dashboardSummary, type DashboardSummary } from "./api";
 const names: Record<string, string> = {
@@ -83,19 +84,25 @@ export function Overview({
         {metrics.map((m) => (
           <article className="metric-card" key={m.label}>
             <div className="metric-label">
-              {m.label}
+              {m.label} <HelpTip label={m.label}>{m.hint}</HelpTip>
               <span className="metric-icon" aria-hidden="true">
                 {m.icon}
               </span>
             </div>
             <strong>{m.value ?? "—"}</strong>
-            <small>{m.hint}</small>
           </article>
         ))}
       </div>
+      {data && <div className="topology-strip" aria-label="Контур моніторингу">
+        <div><strong>Controller</strong><small>Оцінка та оркестрація</small></div><span className="connector" aria-hidden="true">→</span>
+        <div><strong>{data.agentCounts?.online ?? "—"} online</strong><small>Агенти</small></div><span className="connector" aria-hidden="true">→</span>
+        <div><strong>{total ?? "—"}</strong><small>Монітори</small></div>
+        <HelpTip label="Контур моніторингу">Логічні етапи моніторингу, не схема реальної маршрутизації. Лічильники — зі знімка Controller.</HelpTip>
+      </div>}
       <div className="overview-columns">
         <section>
-          <h2>Стан Monitor</h2>
+          <SectionHeading title="Стан Monitor" help="Відсутність свіжих доказів враховується як unknown. Дані показують останній отриманий знімок Controller." />
+          {!!total && data?.monitorStates && <div className="state-bar" role="img" aria-label={Object.entries(data.monitorStates).map(([state,count]) => `${names[state] ?? state}: ${count}`).join(", ")}>{Object.entries(data.monitorStates).map(([state,count]) => <span key={state} className={state} style={{width: `${count / total * 100}%`}} title={`${names[state] ?? state}: ${count}`} />)}</div>}
           {data?.monitorStates ? (
             Object.entries(data.monitorStates).map(([state, count]) => (
               <div className="state-row" key={state}>
@@ -108,14 +115,11 @@ export function Overview({
           ) : (
             <p className="empty-state">Дані ще не отримано.</p>
           )}
-          <small>
-            Відсутність свіжих доказів враховується як unknown, а не як
-            підтверджена відмова.
-          </small>
+
           <a href="#monitor">Переглянути поточний Monitor →</a>
         </section>
         <section>
-          <h2>Джерела та покриття</h2>
+          <SectionHeading title="Джерела та покриття" help="Стан Agent та доступність цільового сервісу оцінюються окремо. Показники походять зі знімка Controller." />
           {data?.agentCounts &&
             Object.entries(data.agentCounts).map(([state, count]) => (
               <div className="state-row" key={state}>
@@ -134,9 +138,7 @@ export function Overview({
               ))}
             </>
           )}
-          <small>
-            Стан Agent та доступність цільового сервісу оцінюються окремо.
-          </small>
+
           {canReadAgents && <a href="#agents">Переглянути агентів →</a>}
         </section>
       </div>
@@ -183,7 +185,7 @@ export function Overview({
             <time dateTime={data.observedAt}>
               {new Date(data.observedAt).toLocaleString("uk-UA")}
             </time>
-            . Дані розділу оновлюються кнопкою «Оновити огляд».
+
           </small>
         )}
       </section>

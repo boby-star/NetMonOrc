@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { SectionHeading } from "./Ui";
+import { useEffect, useState } from "react";
 import { EvidenceLinks } from "./EvidenceLinks";
 import { testWebhook, webhookTestOperation, type WebhookTestOperation, acknowledgeAlert, type Session, alerts, alertDetail, alertHistory, webhookDeliveries,
   type AlertView, type AlertPage, type AlertHistoryPage, type DeliveryPage } from "./api";
@@ -28,9 +29,9 @@ export function Alerts({ monitor, session }: { monitor: string; session: Session
     const events = await alertHistory(id, cursor);
     setSelected(detail.alert); setEtag(detail.etag); setNote(""); setHistory(events);
   }
+  useEffect(() => { void act(async () => setPage(await alerts(monitor, "", null, ""))); }, []);
   return <section aria-busy={busy}>
-    <h2>Алерти та доставка сповіщень</h2>
-    <p>Стан алерта, доступність сервісу й доставка webhook відображаються окремо.</p>
+    <SectionHeading title="Алерти та доставка сповіщень" help={<> Стан алерта, доступність сервісу й доставка webhook відображаються окремо. </>} />
     <form onSubmit={e => { e.preventDefault(); void act(async () => setPage(await alerts(monitor, state, null, zone))); }}>
       <label>Стан алертів для {monitor}
         <select value={state} disabled={busy} onChange={e => { setState(e.target.value); setPage(null); }}>

@@ -1,3 +1,4 @@
+import { HelpTip } from "./Ui";
 import { useEffect, useState } from "react";
 import {
   applyConfigurationSource,
@@ -230,7 +231,7 @@ export function BatchApply({
       <summary>Пакетне застосування й операції</summary>
       {canWrite && (
         <>
-          <p>
+          <HelpTip label="Пакетне застосування">
             До 20 ресурсів Component, Dependency, ResourceGroup,
             PlacementPolicy, AssessmentPolicy, CheckProfile, Target, Monitor,
             DiagnosticProfile, AlertRule і WebhookEndpoint в одному YAML або
@@ -238,7 +239,7 @@ export function BatchApply({
             на наступні документи. Для наявного ресурсу задайте його
             resourceVersion, для нового — null. Збереження всіх ресурсів
             виконується однією транзакцією.
-          </p>
+          </HelpTip>
           <button
             type="button"
             disabled={busy || !draft}
@@ -291,12 +292,12 @@ export function BatchApply({
               Застосувати пакет
             </button>
           </div>
-          <small>
+          <HelpTip label="Версії та повторення пакета">
             Підготовка заповнює відсутні версії, а явно задані умови зберігає.
             Якщо відповідь втрачена, повторіть незмінний пакет із тим самим
             requestId. Для іншого пакета потрібний новий requestId. Поточний
             Controller виконує придатні Monitor із каталогу.
-          </small>
+          </HelpTip>
         </>
       )}
       {error && (
@@ -321,9 +322,7 @@ export function BatchApply({
               </li>
             ))}
           </ul>
-          <small>
-            Попередній план не підтверджує доступність агентів або стан сервісу.
-          </small>
+          <HelpTip label="Попередній план">Попередній план не підтверджує доступність агентів або стан сервісу.</HelpTip>
         </div>
       )}
       {notice && <pre className="config-result">{notice}</pre>}
@@ -352,10 +351,7 @@ export function BatchApply({
             ))}
           </ul>
           {progressError && <p role="status">{progressError}</p>}
-          <small>
-            Підтвердження конфігурації не означає healthy ресурсу. Доступність
-            показує окремий Assessment.
-          </small>
+          <HelpTip label="Застосування й доступність">Підтвердження конфігурації не означає healthy ресурсу. Доступність показує окремий Assessment.</HelpTip>
         </div>
       )}
       <form

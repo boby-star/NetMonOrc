@@ -8,7 +8,8 @@ Static/Fixed/Adaptive диагностика, зональные alerts, webhook
 [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md).
 
 [Обновлённая админка](docs/deployment/admin-ui.md): боковая навигация, Manrope,
-desktop/mobile, защита черновиков и браузерная проверка действий.
+desktop/mobile, контекстные подсказки, компактные метрики и шаги диагностики,
+защита черновиков и браузерная проверка действий.
 
 [Пример Adaptive для магистерской записки](examples/diagnostics/screenshot-demo/README.md):
 отдельный YAML, привязка branch/dc, четыре управляемые неисправности и инструкция
