@@ -1,0 +1,18 @@
+[Unit]
+Description=NetMonOrc database integrity demo endpoint
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=www-data
+Group=www-data
+EnvironmentFile=/opt/nmo-db-demo/db.env
+ExecStart=/usr/bin/python3 /opt/nmo-db-demo/app.py
+Restart=on-failure
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

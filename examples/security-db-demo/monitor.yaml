@@ -1,0 +1,71 @@
+apiVersion: netmonorc.io/v1alpha1
+kind: Monitor
+metadata:
+  name: db-integrity-demo
+spec:
+  target: {type: endpoint, address: 188.137.224.35}
+  placement: {strategy: fixed, agentRefs: [branch, dc], replicas: 2, distinctBy: zone}
+  checks:
+    - id: db-integrity
+      type: http
+      runner: native-http
+      interval: 10s
+      timeout: 4s
+      config: {url: 'http://188.137.224.35:18089/health-db', expectedStatus: [200]}
+      extract:
+        - name: alert_db
+          from: response.body
+          using: regex
+          pattern: '"alert_db"\s*:\s*(true|false)'
+          group: 1
+          as: boolean
+          onMissing: unknown
+  assessment:
+    requiredZones: [office, server]
+    freshness: {maxAge: 30s, maxSkew: 5s}
+    checks: [{id: db-integrity, weight: 1, required: true}]
+    rules:
+      - id: missing
+        priority: 300
+        when: '!has(checks["db-integrity"].values.alert_db)'
+        then: {state: unknown, reason: DB_INTEGRITY_EVIDENCE_MISSING}
+      - id: compromised
+        priority: 200
+        when: 'checks["db-integrity"].values.alert_db == true'
+        then: {state: down, reason: ADMIN_PASSWORD_CHANGED}
+      - id: normal
+        priority: 100
+        when: 'checks["db-integrity"].values.alert_db == false'
+        then: {state: healthy, reason: DB_INTEGRITY_OK}
+  responses:
+    - id: isolate-db-access
+      when: 'monitor.state == "down"'
+      blockPort:
+        agentRef: dc
+        protocol: tcp
+        port: 15432
+        sourceCIDR: 188.137.224.35/32
+        duration: 60s
+---
+apiVersion: netmonorc.io/v1alpha1
+kind: AlertRule
+metadata:
+  name: db-integrity-alert
+spec:
+  monitorRef: db-integrity-demo
+  scope: monitor
+  when: 'monitor.state == "down"'
+  resolveWhen: 'monitor.state == "healthy"'
+  for: 0s
+  cooldown: 5s
+  severity: critical
+  channelRef: db-demo-local-only
+---
+apiVersion: netmonorc.io/v1alpha1
+kind: WebhookEndpoint
+metadata:
+  name: db-demo-local-only
+spec:
+  url: https://192.0.2.99/events
+  enabled: false
+  auth: {type: none}

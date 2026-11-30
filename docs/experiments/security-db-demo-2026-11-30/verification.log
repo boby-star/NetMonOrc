@@ -1,0 +1,7 @@
+PASS real PostgreSQL 17.6 + HTTP: baseline alert_db=false
+PASS unknown route: 404
+PASS reader cannot change marker
+PASS SQL marker change -> HTTP alert_db=true; credentials omitted
+PASS explicit recovery -> alert_db=false
+PASS database unavailable -> alert_db=null, not false
+Owned test container stopped; no existing data/volumes touched.
