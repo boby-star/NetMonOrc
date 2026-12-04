@@ -1,0 +1,15 @@
+services:
+  target:
+    image: python:3.12-alpine
+    container_name: nmo-dos-target
+    user: '65534:65534'
+    command: [python3, /app/app.py]
+    ports: ['188.137.224.35:18090:18090']
+    volumes:
+      - ./app.py:/app/app.py:ro
+      - ./control:/control:ro
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 64
+    restart: unless-stopped

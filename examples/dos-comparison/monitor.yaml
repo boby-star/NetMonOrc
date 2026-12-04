@@ -1,0 +1,51 @@
+apiVersion: netmonorc.io/v1alpha1
+kind: Monitor
+metadata:
+  name: dos-comparison
+spec:
+  target: {type: endpoint, address: 188.137.224.35}
+  placement: {strategy: fixed, agentRefs: [branch, dc], replicas: 2, distinctBy: zone}
+  checks:
+    - id: tcp
+      type: tcp
+      runner: blackbox
+      interval: 10s
+      timeout: 3s
+      config: {port: 18090}
+    - id: http
+      type: http
+      runner: native-http
+      interval: 10s
+      timeout: 3s
+      config: {url: 'http://188.137.224.35:18090/health', expectedStatus: [200]}
+  assessment:
+    requiredZones: [office, server]
+    freshness: {maxAge: 30s, maxSkew: 5s}
+    checks:
+      - {id: tcp, weight: 0.25}
+      - {id: http, weight: 0.75, required: true}
+    minCoverage: 1
+    weighted: {healthyMin: 1, degradedMin: 0.5}
+---
+apiVersion: netmonorc.io/v1alpha1
+kind: AlertRule
+metadata:
+  name: dos-comparison-alert
+spec:
+  monitorRef: dos-comparison
+  scope: monitor
+  when: 'monitor.state == "down" || monitor.state == "degraded"'
+  resolveWhen: 'monitor.state == "healthy"'
+  for: 0s
+  cooldown: 5s
+  severity: critical
+  channelRef: dos-study-local
+---
+apiVersion: netmonorc.io/v1alpha1
+kind: WebhookEndpoint
+metadata:
+  name: dos-study-local
+spec:
+  url: https://192.0.2.99/events
+  enabled: false
+  auth: {type: none}

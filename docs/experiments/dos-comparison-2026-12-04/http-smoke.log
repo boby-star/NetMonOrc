@@ -1,0 +1,5 @@
+PASS non-root, read-only Docker target: HTTP 200
+PASS controlled service mode: HTTP 503
+PASS explicit normal mode: HTTP 200 restored
+PASS no control endpoint; unknown route: 404
+Owned HTTP test container stopped; existing services/volumes preserved.

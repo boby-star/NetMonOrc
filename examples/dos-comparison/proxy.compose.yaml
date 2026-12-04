@@ -1,0 +1,19 @@
+services:
+  proxy:
+    image: zabbix/zabbix-proxy-sqlite3:alpine-7.0-latest
+    environment:
+      ZBX_PROXYMODE: '0'
+      ZBX_HOSTNAME: ${PROXY_NAME:?required}
+      ZBX_SERVER_HOST: 188.137.244.239
+      ZBX_SERVER_PORT: '10051'
+      ZBX_TIMEOUT: '3'
+      ZBX_PROXYCONFIGFREQUENCY: '10'
+      ZBX_DATASENDERFREQUENCY: '1'
+      ZBX_TLSCONNECT: psk
+      ZBX_TLSACCEPT: psk
+      ZBX_TLSPSKIDENTITY: ${PSK_IDENTITY:?required}
+      ZBX_TLSPSK: ${PSK:?required}
+    volumes: [database:/var/lib/zabbix/db_data]
+    restart: unless-stopped
+volumes:
+  database:
